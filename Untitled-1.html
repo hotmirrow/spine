@@ -2,61 +2,71 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <title>PixiJS v7 + Spine 动画示例</title>
+    <title>Spine动画展示</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #222; }
+        body { margin: 0; overflow: hidden; background: #1a1a2e; }
         canvas { display: block; }
     </style>
 </head>
 <body>
-    <!-- 1. 引入 PixiJS v7 -->
-    <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
-    <!-- 2. 引入 Spine 运行时 (for PixiJS v7) -->
-    <script src="https://unpkg.com/@esotericsoftware/spine-pixi-v7@4.2.*/dist/iife/spine-pixi-v7.js"></script>
+    <!-- 1. 引入 PixiJS v5 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/5.3.3/pixi.min.js"></script>
+    <!-- 2. 引入 pixi-spine v3（明确支持 v5） -->
+    <script src="https://cdn.jsdelivr.net/npm/pixi-spine@3.0.0/dist/pixi-spine.min.js"></script>
 
     <script>
-        (async function() {
-            // 1. 创建 Pixi 应用
+        (function() {
             const app = new PIXI.Application({
                 width: window.innerWidth,
                 height: window.innerHeight,
-                backgroundColor: 0x2c3e50,
+                backgroundColor: 0x1a1a2e,
                 resolution: window.devicePixelRatio || 1,
-                autoDensity: true,
-                resizeTo: window,
+                autoResize: true,
             });
             document.body.appendChild(app.view);
 
-            // 2. 加载 Spine 资源
-            // 确保 name.json, name.atlas, name.png 在相同目录下
-            const baseUrl = './'; // 如果你的文件在别的路径，请修改这里
-            PIXI.Assets.add('skeletonData', `${baseUrl}ava_dark_1.json`);
-            PIXI.Assets.add('atlasData', `${baseUrl}ava_dark_1.atlas`);
-            
-            try {
-                await PIXI.Assets.load(['skeletonData', 'atlasData']);
-                const skeletonData = PIXI.Assets.get('skeletonData');
-                const atlasData = PIXI.Assets.get('atlasData');
+            window.addEventListener('resize', () => {
+                app.renderer.resize(window.innerWidth, window.innerHeight);
+            });
 
-                // 3. 从数据创建 Spine 对象
-                // 注意: spine-pixi-v7 的 API 是通过 spine 命名空间调用的
-                const spine = spine.Spine.from(skeletonData, atlasData);
-                spine.x = app.renderer.width / 2;
-                spine.y = app.renderer.height / 2;
-                spine.scale.set(0.5);
+            // 加载 Spine 动画
+            app.loader
+                .add('spineBoy', 'ava_dark_1.json')
+                .load((loader, resources) => {
+                    const spineData = resources.spineBoy.spineData;
+                    if (!spineData) {
+                        console.error('加载 Spine 数据失败，请检查 ava_dark_1.json 是否存在且格式正确');
+                        return;
+                    }
 
-                // 4. 播放动画 (播放第一个动画)
-                if (spine.state && spine.state.data && spine.state.data.animations.length > 0) {
-                    const firstAnim = spine.state.data.animations[0].name;
-                    spine.state.setAnimation(0, firstAnim, true);
-                    console.log('正在播放动画:', firstAnim);
-                }
+                    const spine = new PIXI.spine.Spine(spineData);
+                    spine.x = app.renderer.width / 2;
+                    spine.y = app.renderer.height / 2;
+                    spine.scale.set(0.5);
 
-                app.stage.addChild(spine);
-            } catch (error) {
-                console.error('加载 Spine 资源失败:', error);
-                alert('加载失败，请检查控制台错误信息。确保 name.json, name.atlas, name.png 在同一目录。');
-            }
+                    // 播放第一个动画（循环）
+                    const animations = spineData.animations;
+                    if (animations && animations.length > 0) {
+                        const firstAnim = animations[0].name;
+                        spine.state.setAnimation(0, firstAnim, true);
+                        console.log('▶ 播放动画:', firstAnim);
+                    }
+
+                    app.stage.addChild(spine);
+
+                    // 显示可用动画名称
+                    const style = new PIXI.TextStyle({ fill: '#ffffff', fontSize: 14 });
+                    const names = animations ? animations.map(a => a.name).join(', ') : '无';
+                    const info = new PIXI.Text('可用动画: ' + names, style);
+                    info.x = 20;
+                    info.y = 20;
+                    app.stage.addChild(info);
+                });
+
+            app.loader.onError.add((err) => {
+                console.error('资源加载失败:', err);
+                alert('加载失败！请检查所有 ava_dark_1 文件是否都在同一目录。');
+            });
         })();
     </script>
 </body>
